@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#378ADD" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)" />
+  <title>Pendientes Operativos</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.8.0/tabler-icons.min.css" />
+  <style>
+    /* ── Variables ── */
+    :root {
+      --bg:      #ffffff;
+      --bg2:     #f5f5f5;
+      --bg3:     #ececec;
+      --txt:     #1a1a1a;
+      --txt2:    #6e6e73;
+      --txt3:    #aeaeb2;
+      --brd:     rgba(0,0,0,0.10);
+      --brd2:    rgba(0,0,0,0.18);
+      --brd3:    rgba(0,0,0,0.30);
+      --r:       8px;
+      --rl:      12px;
+      --blue:    #378ADD;
+      --font:    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:   #1c1c1e;
+        --bg2:  #2c2c2e;
+        --bg3:  #3a3a3c;
+        --txt:  #f2f2f7;
+        --txt2: #98989d;
+        --txt3: #636366;
+        --brd:  rgba(255,255,255,0.10);
+        --brd2: rgba(255,255,255,0.18);
+        --brd3: rgba(255,255,255,0.30);
+      }
+    }
+
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    #app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    /* ── Buttons (base) ── */
+    button {
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: var(--r);
+      border: 0.5px solid var(--brd2);
+      background: transparent;
+      color: var(--txt);
+      cursor: pointer;
+      line-height: 1.4;
+      transition: background .15s, opacity .15s;
+    }
+    button:hover  { background: var(--bg2); }
+    button:active { transform: scale(.98); }
+
+    /* ── Inputs ── */
+    input[type="text"], textarea {
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--txt);
+      background: var(--bg);
+      border: 0.5px solid var(--brd2);
+      border-radius: var(--r);
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--brd3);
+    }
+    input[type="text"] { height: 36px; }
+
+    /* ── Tabs ── */
+    .tab-on {
+      background: var(--blue) !important;
+      color: #fff !important;
+      border-color: var(--blue) !important;
+      font-weight: 500;
+    }
+
+    /* ── Status colors ── */
+    .st-pending    { background: #F1EFE8; color: #5F5E5A; border-color: #B4B2A9; }
+    .st-in_progress{ background: #E6F1FB; color: #185FA5; border-color: #85B7EB; }
+    .st-blocked    { background: #FCEBEB; color: #A32D2D; border-color: #F09595; }
+    .st-done       { background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; }
+    @media (prefers-color-scheme: dark) {
+      .st-pending    { background: #2C2C2A; color: #B4B2A9; border-color: #5F5E5A; }
+      .st-in_progress{ background: #042C53; color: #85B7EB; border-color: #185FA5; }
+      .st-blocked    { background: #501313; color: #F09595; border-color: #A32D2D; }
+      .st-done       { background: #04342C; color: #5DCAA5; border-color: #0F6E56; }
+    }
+
+    /* ── Assignee colors ── */
+    .as-gerente    { background: #E6F1FB; color: #185FA5; border-color: #85B7EB; }
+    .as-chofer     { background: #EEEDFE; color: #534AB7; border-color: #AFA9EC; }
+    .as-facturacion{ background: #E1F5EE; color: #0F6E56; border-color: #5DCAA5; }
+    @media (prefers-color-scheme: dark) {
+      .as-gerente    { background: #042C53; color: #85B7EB; border-color: #185FA5; }
+      .as-chofer     { background: #26215C; color: #AFA9EC; border-color: #534AB7; }
+      .as-facturacion{ background: #04342C; color: #5DCAA5; border-color: #0F6E56; }
+    }
+
+    /* ── Tag / badge ── */
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 100px;
+      border: 0.5px solid;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ── Task card ── */
+    .tcard {
+      background: var(--bg);
+      border: 0.5px solid var(--brd);
+      border-radius: var(--rl);
+      overflow: hidden;
+      margin-bottom: 8px;
+      transition: box-shadow .15s;
+    }
+    .tcard:hover { box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+    .tcard-hd {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tcard-bd {
+      border-top: 0.5px solid var(--brd);
+      padding: 14px 14px 10px;
+    }
+    .hist-dim { opacity: .62; }
+
+    /* ── Progress bar ── */
+    .pbwrap {
+      height: 3px;
+      background: var(--brd);
+      border-radius: 2px;
+      overflow: hidden;
+      flex: 1;
+      min-width: 36px;
+      max-width: 72px;
+    }
+    .pbfill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 2px;
+      transition: width .3s ease;
+    }
+
+    /* ── Subtask checkbox ── */
+    .sub-c {
+      width: 17px; height: 17px; min-width: 17px;
+      border-radius: 3px;
+      border: 1.5px solid var(--brd2);
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0; flex-shrink: 0;
+    }
+    .sub-c-on { background: var(--blue) !important; border-color: var(--blue) !important; }
+
+    /* ── Status buttons (inside card) ── */
+    .stbtn {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      border: 0.5px solid;
+      cursor: pointer;
+      opacity: .4;
+    }
+    .stbtn-on { opacity: 1 !important; font-weight: 500; border-width: 1.5px !important; }
+
+    /* ── Assignee selector ── */
+    .asgn-sel {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 100px;
+      border: 0.5px solid var(--brd2);
+      cursor: pointer;
+      background: transparent;
+      color: var(--txt2);
+    }
+    .asgn-on { border-width: 1.5px !important; font-weight: 500; }
+
+    /* ── Notes textarea ── */
+    .notes-ta {
+      width: 100%;
+      font-size: 13px;
+      background: var(--bg2);
+      border: 0.5px solid var(--brd);
+      border-radius: var(--r);
+      padding: 8px 10px;
+      resize: vertical;
+      min-height: 60px;
+      line-height: 1.5;
+      color: var(--txt);
+    }
+    .notes-ta:focus { border-color: var(--brd2); outline: none; }
+
+    /* ── Section label ── */
+    .sec-lbl {
+      font-size: 11px;
+      color: var(--txt2);
+      font-weight: 500;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    /* ── Delete/icon button ── */
+    .delx {
+      padding: 3px;
+      background: transparent !important;
+      border: none !important;
+      cursor: pointer;
+      color: var(--txt3);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+    }
+    .delx:hover { color: #E24B4A; background: transparent !important; }
+
+    /* ── New task form ── */
+    #new-form {
+      display: none;
+      background: var(--bg2);
+      border: 0.5px solid var(--brd);
+      border-radius: var(--rl);
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    #new-form input { width: 100%; margin-bottom: 10px; }
+
+    /* ── Empty state ── */
+    #empty-state {
+      display: none;
+      padding: 3rem 1rem;
+      text-align: center;
+      color: var(--txt2);
+      font-size: 14px;
+      border-radius: var(--rl);
+      border: 0.5px dashed var(--brd2);
+    }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 0.5px solid var(--brd); margin: 10px 0; }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      #app { padding: 1rem .75rem 3rem; }
+      .tcard-hd { padding: 10px 12px; }
+      .tcard-bd { padding: 12px 12px 8px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div style="display:flex;align-items:center;margin-bottom:1.25rem">
+    <div style="flex:1">
+      <div style="font-size:19px;font-weight:500" id="app-title">Pendientes</div>
+      <div id="date-line" style="font-size:12px;color:var(--txt2);margin-top:1px"></div>
+    </div>
+    <button onclick="app.toggleForm()" style="font-size:13px;padding:6px 14px;font-weight:500">
+      <i class="ti ti-plus" style="margin-right:5px;font-size:14px;vertical-align:-2px" aria-hidden="true"></i>Nueva tarea
+    </button>
+  </div>
+
+  <!-- New task form -->
+  <div id="new-form">
+    <input type="text" id="new-title" placeholder="Nombre de la tarea..." />
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--txt2)">Para:</span>
+      <button class="asgn-sel" id="nf-Gerente"    onclick="app.selNew('Gerente')">Gerente</button>
+      <button class="asgn-sel" id="nf-Chofer"     onclick="app.selNew('Chofer')">Chofer</button>
+      <button class="asgn-sel" id="nf-Facturación" onclick="app.selNew('Facturación')">Facturación</button>
+      <div style="flex:1"></div>
+      <button onclick="app.cancelForm()">Cancelar</button>
+      <button onclick="app.addTask()" style="font-size:13px;padding:6px 14px">Agregar</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div style="display:flex;gap:6px;margin-bottom:1rem">
+    <button id="tab-active"  class="tab-on" onclick="app.setTab('active')"
+            style="padding:5px 14px;border-radius:100px;font-size:13px">Activas</button>
+    <button id="tab-history" onclick="app.setTab('history')"
+            style="padding:5px 14px;border-radius:100px;font-size:13px">Historial</button>
+  </div>
+
+  <!-- Task list -->
+  <div id="task-list"></div>
+  <div id="empty-state"></div>
+
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────
+const APP_TITLE     = 'Pendientes Operativos';
+const STORAGE_KEY   = 'ops-tasks:v2';
+const ASSIGNEES     = ['Gerente', 'Chofer', 'Facturación'];
+const ASGN_ID       = { 'Gerente': 'gerente', 'Chofer': 'chofer', 'Facturación': 'facturacion' };
+const STATUS_LABEL  = { pending: 'Pendiente', in_progress: 'En proceso', blocked: 'Bloqueado', done: 'Completado' };
+const STATUS_DOT    = { pending: '#888780', in_progress: '#378ADD', blocked: '#E24B4A', done: '#1D9E75' };
+const DAYS   = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
+                'septiembre','octubre','noviembre','diciembre'];
+
+// ── State ───────────────────────────────────────────────────
+let tasks       = [];
+let activeTab   = 'active';
+let expandedId  = null;
+let newAssignee = 'Gerente';
+let loaded      = false;
+
+// ── Init ────────────────────────────────────────────────────
+const now = new Date();
+document.title = APP_TITLE;
+document.getElementById('app-title').textContent = APP_TITLE;
+document.getElementById('date-line').textContent =
+  `${DAYS[now.getDay()]}, ${now.getDate()} de ${MONTHS[now.getMonth()]} de ${now.getFullYear()}`;
+
+// ── Storage (localStorage) ──────────────────────────────────
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch(e) {}
+}
+function loadTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) tasks = JSON.parse(raw);
+  } catch(e) {}
+  loaded = true;
+  render();
+}
+
+// ── Helpers ─────────────────────────────────────────────────
+function progOf(task) {
+  if (!task.subtasks || !task.subtasks.length) return null;
+  const d = task.subtasks.filter(s => s.done).length;
+  return { done: d, total: task.subtasks.length, pct: Math.round(d / task.subtasks.length * 100) };
+}
+
+// ── Render card ─────────────────────────────────────────────
+function cardHtml(task) {
+  const prog   = progOf(task);
+  const exp    = expandedId === task.id;
+  const isHist = activeTab === 'history';
+  const aid    = ASGN_ID[task.assignee] || 'gerente';
+
+  const stBtns = ['pending','in_progress','blocked','done'].map(s =>
+    `<button class="stbtn st-${s}${task.status === s ? ' stbtn-on' : ''}"
+             onclick="app.setStatus('${task.id}','${s}')">${STATUS_LABEL[s]}</button>`
+  ).join('');
+
+  const asgnBtns = ASSIGNEES.map(a =>
+    `<button class="asgn-sel${task.assignee === a ? ` asgn-on as-${ASGN_ID[a]}` : ''}"
+             onclick="app.setAssignee('${task.id}','${a}')">${a}</button>`
+  ).join('');
+
+  const subHtml = (task.subtasks || []).map(s =>
+    `<div style="display:flex;align-items:center;gap:8px;padding:3px 0">
+       <button class="sub-c${s.done ? ' sub-c-on' : ''}"
+               onclick="app.toggleSub('${task.id}','${s.id}')"
+               aria-label="${s.done ? 'Desmarcar' : 'Marcar como hecha'}">
+         ${s.done ? '<i class="ti ti-check" style="font-size:10px;color:#fff" aria-hidden="true"></i>' : ''}
+       </button>
+       <span style="flex:1;font-size:13px;${s.done ? 'text-decoration:line-through;opacity:.5' : ''}">${s.text}</span>
+       <button class="delx" onclick="app.delSub('${task.id}','${s.id}')" aria-label="Eliminar subtarea">
+         <i class="ti ti-x" style="font-size:13px" aria-hidden="true"></i>
+       </button>
+     </div>`
+  ).join('');
+
+  const emptySubMsg = (!task.subtasks || !task.subtasks.length)
+    ? '<div style="font-size:13px;color:var(--txt3);padding:2px 0">Sin subtareas aún.</div>' : '';
+
+  const bottomBtn = isHist
+    ? `<button onclick="app.reactivate('${task.id}')" style="font-size:12px;padding:5px 12px">
+         <i class="ti ti-refresh" style="margin-right:4px;font-size:13px;vertical-align:-2px" aria-hidden="true"></i>Reactivar tarea
+       </button>`
+    : `<button class="delx" onclick="app.deleteTask('${task.id}')" aria-label="Eliminar tarea" style="padding:5px 8px">
+         <i class="ti ti-trash" style="font-size:14px" aria-hidden="true"></i>
+       </button>`;
+
+  const body = exp ? `
+    <div class="tcard-bd">
+      <div style="margin-bottom:14px">
+        <div class="sec-lbl">Estado de avance</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${stBtns}</div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="sec-lbl">Asignado a</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${asgnBtns}</div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div class="sec-lbl">Notas de avance</div>
+        <textarea class="notes-ta" id="notes-${task.id}"
+                  placeholder="Describe el avance, acuerdos, bloqueos..."
+                  oninput="app.saveNotes('${task.id}',this.value)">${task.notes || ''}</textarea>
+      </div>
+      <div>
+        <div class="sec-lbl">Subtareas${prog ? ` — ${prog.done} de ${prog.total} listas` : ''}</div>
+        <div id="subs-${task.id}">${subHtml}${emptySubMsg}</div>
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input type="text" id="si-${task.id}" placeholder="Agregar subtarea..."
+                 style="flex:1;font-size:13px;height:34px"
+                 onkeydown="if(event.key==='Enter')app.addSub('${task.id}')" />
+          <button onclick="app.addSub('${task.id}')" style="padding:5px 10px;font-size:13px">
+            <i class="ti ti-plus" style="font-size:14px" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;justify-content:flex-end">${bottomBtn}</div>
+    </div>` : '';
+
+  return `
+    <div class="tcard${isHist ? ' hist-dim' : ''}" id="card-${task.id}">
+      <div class="tcard-hd" onclick="app.toggle('${task.id}')">
+        <div style="width:8px;height:8px;min-width:8px;border-radius:50%;
+                    background:${STATUS_DOT[task.status]};flex-shrink:0"></div>
+        <span style="flex:1;font-size:14px;font-weight:${task.status === 'done' ? 400 : 500};
+                     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+                     ${task.status === 'done' ? 'text-decoration:line-through;opacity:.65;' : ''}">
+          ${task.title}
+        </span>
+        ${prog
+          ? `<div class="pbwrap"><div class="pbfill" style="width:${prog.pct}%"></div></div>
+             <span style="font-size:11px;color:var(--txt2);flex-shrink:0;min-width:24px">${prog.done}/${prog.total}</span>`
+          : ''}
+        <span class="tag as-${aid}">${task.assignee}</span>
+        <i class="ti ${exp ? 'ti-chevron-up' : 'ti-chevron-down'}"
+           style="font-size:14px;color:var(--txt3);flex-shrink:0" aria-hidden="true"></i>
+      </div>
+      ${body}
+    </div>`;
+}
+
+// ── Main render ─────────────────────────────────────────────
+function render() {
+  const list = activeTab === 'active'
+    ? tasks.filter(t => t.status !== 'done')
+    : tasks.filter(t => t.status === 'done');
+
+  const el = document.getElementById('task-list');
+  const em = document.getElementById('empty-state');
+
+  if (!list.length) {
+    el.innerHTML = '';
+    em.style.display = 'block';
+    em.textContent = !loaded
+      ? 'Cargando...'
+      : activeTab === 'active'
+        ? 'No hay tareas activas. Agrega la primera.'
+        : 'El historial está vacío.';
+    return;
+  }
+  em.style.display = 'none';
+  el.innerHTML = list.map(cardHtml).join('');
+}
+
+// ── App methods ─────────────────────────────────────────────
+const app = {
+  toggleForm() {
+    const f = document.getElementById('new-form');
+    const show = f.style.display === 'none' || f.style.display === '';
+    f.style.display = show ? 'block' : 'none';
+    if (show) {
+      document.getElementById('new-title').value = '';
+      this.selNew('Gerente');
+      setTimeout(() => document.getElementById('new-title').focus(), 50);
+    }
+  },
+  cancelForm() {
+    document.getElementById('new-form').style.display = 'none';
+  },
+  selNew(a) {
+    newAssignee = a;
+    ASSIGNEES.forEach(x => {
+      const btn = document.getElementById('nf-' + x);
+      if (!btn) return;
+      btn.className = x === a
+        ? `asgn-sel asgn-on as-${ASGN_ID[x]}`
+        : 'asgn-sel';
+    });
+  },
+  addTask() {
+    const inp = document.getElementById('new-title');
+    const title = inp.value.trim();
+    if (!title) return;
+    const t = {
+      id: 't' + Date.now(),
+      title,
+      status: 'pending',
+      assignee: newAssignee,
+      notes: '',
+      subtasks: [],
+      createdAt: new Date().toISOString()
+    };
+    tasks.unshift(t);
+    expandedId = t.id;
+    document.getElementById('new-form').style.display = 'none';
+    save(); render();
+  },
+  deleteTask(id) {
+    if (!confirm('¿Eliminar esta tarea?')) return;
+    tasks = tasks.filter(t => t.id !== id);
+    if (expandedId === id) expandedId = null;
+    save(); render();
+  },
+  toggle(id) {
+    expandedId = expandedId === id ? null : id;
+    render();
+  },
+  setStatus(id, status) {
+    tasks = tasks.map(t => t.id === id ? { ...t, status } : t);
+    if (status === 'done') expandedId = null;
+    save(); render();
+  },
+  setAssignee(id, assignee) {
+    tasks = tasks.map(t => t.id === id ? { ...t, assignee } : t);
+    save(); render();
+  },
+  saveNotes(id, notes) {
+    tasks = tasks.map(t => t.id === id ? { ...t, notes } : t);
+    save();
+  },
+  addSub(taskId) {
+    const inp = document.getElementById('si-' + taskId);
+    const text = (inp && inp.value || '').trim();
+    if (!text) return;
+    tasks = tasks.map(t => {
+      if (t.id !== taskId) return t;
+      return { ...t, subtasks: [...(t.subtasks || []), { id: 's' + Date.now(), text, done: false }] };
+    });
+    if (inp) inp.value = '';
+    save(); render();
+    setTimeout(() => {
+      const el = document.getElementById('si-' + taskId);
+      if (el) el.focus();
+    }, 50);
+  },
+  toggleSub(taskId, subId) {
+    tasks = tasks.map(t => {
+      if (t.id !== taskId) return t;
+      return { ...t, subtasks: t.subtasks.map(s => s.id === subId ? { ...s, done: !s.done } : s) };
+    });
+    save(); render();
+  },
+  delSub(taskId, subId) {
+    tasks = tasks.map(t => {
+      if (t.id !== taskId) return t;
+      return { ...t, subtasks: t.subtasks.filter(s => s.id !== subId) };
+    });
+    save(); render();
+  },
+  reactivate(id) {
+    tasks = tasks.map(t => t.id === id ? { ...t, status: 'in_progress' } : t);
+    activeTab = 'active';
+    expandedId = id;
+    document.getElementById('tab-active').className  = 'tab-on';
+    document.getElementById('tab-history').className = '';
+    save(); render();
+  },
+  setTab(tab) {
+    activeTab = tab;
+    expandedId = null;
+    document.getElementById('tab-active').className  = tab === 'active'  ? 'tab-on' : '';
+    document.getElementById('tab-history').className = tab === 'history' ? 'tab-on' : '';
+    render();
+  }
+};
+
+// ── Start ───────────────────────────────────────────────────
+render();
+loadTasks();
+</script>
+</body>
+</html>
